@@ -78,6 +78,8 @@ equation
 initial equation
   if steadystate then
     der(T)=0;
+  else
+    T=T_start;
   end if;
   annotation (Diagram(coordinateSystem(preserveAspectRatio=false, extent={{-100,
             -100},{100,100}})),     Icon(coordinateSystem(preserveAspectRatio=false,

@@ -7,7 +7,6 @@ model Control_ThScreen_2
   Modelica.Units.SI.Temperature T_air=293.15 annotation (Dialog(group="Varying inputs"));
 
   Integer op;
-  Integer cl;
   Real opening_CD;
   Real opening_WD;
   Real closing_CD;
@@ -146,8 +145,7 @@ equation
   opening_WD = SC_OWD_value.y;
   closing_CD = SC_CCD_value.y;
   op = if open.active then 0 else 0;
-  cl = if closed.active then 1 else 0;
-  y=opening_CD+opening_WD+closing_CD+op+cl*min(PID_crack.CS,PID_crack_T.CS);
+  y=opening_CD+opening_WD+closing_CD+op+(if closed.active then 1 else 0)*min(PID_crack.CS,PID_crack_T.CS);
 
   connect(opening_ColdDay.active, timer.u) annotation (Line(
       points={{7,31.5},{7,19.75},{9.2,19.75},{9.2,20}},

@@ -43,6 +43,8 @@ equation
 initial equation
   if steadystate then
     der(VP)=0;
+  else
+    VP=VP_start;
   end if;
   annotation (Diagram(coordinateSystem(preserveAspectRatio=false, extent={{-100,
             -100},{100,100}}), graphics), Icon(coordinateSystem(

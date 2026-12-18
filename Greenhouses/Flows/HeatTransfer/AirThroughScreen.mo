@@ -20,8 +20,8 @@ model AirThroughScreen "Heat exchange and air exchange rate through the screen"
 
 equation
   // Air exchange rate
-  rho_air = Modelica.Media.Air.ReferenceAir.Air_pT.density_pT(1e5,port_a.T);
-  rho_top = Modelica.Media.Air.ReferenceAir.Air_pT.density_pT(1e5,port_b.T);
+  rho_air = 1e5/(287.05*port_a.T);
+  rho_top = 1e5/(287.05*port_b.T);
   rho_mean = (rho_air+rho_top)/2;
 
   f_AirTop = SC*K*max(1e-9,abs(dT))^0.66 + (1-SC)*(max(1e-9,0.5*rho_mean*W*(1-SC)*Modelica.Constants.g_n*max(1e-9,abs(rho_air - rho_top))))^0.5/rho_mean;

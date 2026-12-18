@@ -52,7 +52,7 @@ equation
   V=A*h_Top;
   // Balance on the floor
   heatPort.Q_flow = Q_flow;
-  rho = Modelica.Media.Air.ReferenceAir.Air_pT.density_pT(1e5,heatPort.T);
+  rho = 1e5/(287.05*heatPort.T);
   der(T) = 1/(rho*c_p*V)*Q_flow;
 
   //RH = massPort.VP/.Functions.SaturatedVapourPressure(heatPort.T -273.15);
@@ -71,6 +71,8 @@ equation
 initial equation
   if steadystate then
     der(T)=0;
+  else
+    T=T_start;
   end if;
   annotation (Diagram(coordinateSystem(preserveAspectRatio=false, extent={{-100,
             -100},{100,100}}),

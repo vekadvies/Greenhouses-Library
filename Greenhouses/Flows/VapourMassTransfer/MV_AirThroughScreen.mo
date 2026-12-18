@@ -40,8 +40,8 @@ equation
     rho_mean=999;
     dT=999;
   else
-    rho_air = Modelica.Media.Air.ReferenceAir.Air_pT.density_pT(1e5,T_a);
-    rho_top = Modelica.Media.Air.ReferenceAir.Air_pT.density_pT(1e5,T_b);
+    rho_air = 1e5/(287.05*T_a);
+    rho_top = 1e5/(287.05*T_b);
     rho_mean = (rho_air+rho_top)/2;
     dT=T_a-T_b;
     f_AirTopp = SC*K*abs(dT)^0.66 + (1-SC)/rho_mean*(0.5*rho_mean*W*(1-SC)*Modelica.Constants.g_n*abs(rho_air - rho_top))^0.5;

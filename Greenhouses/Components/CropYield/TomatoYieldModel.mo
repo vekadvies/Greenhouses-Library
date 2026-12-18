@@ -181,11 +181,11 @@ protected
   Real RGR_Stem(unit="1/s") "Net relative growth rate";
   Real RGR_Fruit_2[n_dev](each unit="1/s") "Net relative growth rate";
 
-  Real MN_Fruit[n_dev-1,n_dev](each unit="1/(m2.s)", each start=0)
+  Real MN_Fruit[n_dev](each unit="1/(m2.s)", each start=0)
                                                                   ", each fixed=true) Fruit flow through the fruit development stages";
   Real N_Fruit[n_dev](each unit="1/m2", each start=0, each fixed=true)
     "Number of fruits in the development stage i, fruits/m2";
-  Real MC_Fruit[n_dev,n_dev+1](each unit="mg/(m2.s)")
+  Real MC_Fruit[n_dev+1](each unit="mg/(m2.s)")
     "Fruit carbohydrates flow through the fruit development stages";
   Real C_Fruit[n_dev](each unit="mg/m2", each start=0, each fixed=true)
     "Amount of fruit carbohydrates in the development stage i";
@@ -210,16 +210,16 @@ equation
 
   der(C_Buf) = MC_AirBuf - MC_BufFruit - MC_BufLeaf - MC_BufStem - MC_BufAir;
 
-  der(C_Fruit[1]) = MC_BufFruit_1 - MC_Fruit[1,2] - MC_FruitAir_j[1];
+  der(C_Fruit[1]) = MC_BufFruit_1 - MC_Fruit[2] - MC_FruitAir_j[1];
   for j in 2:n_dev loop
-    der(C_Fruit[j]) = MC_BufFruit_j[j] + MC_Fruit[j-1,j] - MC_Fruit[j,j+1] - MC_FruitAir_j[j];
+    der(C_Fruit[j]) = MC_BufFruit_j[j] + MC_Fruit[j] - MC_Fruit[j+1] - MC_FruitAir_j[j];
   end for;
 
-  der(N_Fruit[1]) = MN_BufFruit_1 - MN_Fruit[1,2];
+  der(N_Fruit[1]) = MN_BufFruit_1 - MN_Fruit[2];
   for j in 2:(n_dev-1) loop
-    der(N_Fruit[j]) = MN_Fruit[j-1,j] - MN_Fruit[j,j+1];
+    der(N_Fruit[j]) = MN_Fruit[j] - MN_Fruit[j+1];
   end for;
-  der(N_Fruit[n_dev]) = MN_Fruit[n_dev-1,n_dev];
+  der(N_Fruit[n_dev]) = MN_Fruit[n_dev];
 
   der(C_Leaf) = MC_BufLeaf - MC_LeafAir - MC_LeafHar;
 
@@ -274,12 +274,11 @@ equation
   MN_BufFruit_1 = 1/(1+exp(-58.9*(MC_BufFruit-r_BufFruit_MAXFrtSet))) * MN_BufFruit_1_MAX;
   MN_BufFruit_1_MAX = n_plants*(c_BufFruit_1_MAX + c_BufFruit_2_MAX*T_can24C);
   // Fruit flow to the remaining development stages
-algorithm
-  //MN_Fruit = zeros(n_dev-1,n_dev);
-  for j in 1:(n_dev-1) loop
-    MN_Fruit[j,j+1] :=r_dev*n_dev*h_T_canSum_MN_Fruit*N_Fruit[j];
-  end for;
 equation
+  MN_Fruit[1] = 0;
+  for j in 1:(n_dev-1) loop
+    MN_Fruit[j+1] =r_dev*n_dev*h_T_canSum_MN_Fruit*N_Fruit[j];
+  end for;
   r_dev = c_dev_1 + c_dev_2*T_can24C;
   h_T_canSum_MN_Fruit = 1/(1+exp(-5e-2*T_canSumC));
 
@@ -287,13 +286,12 @@ equation
   MC_BufFruit_1 = W_Fruit_1_Pot*MN_BufFruit_1;
   der(W_Fruit_1_Pot) = GR[1]/86400;
   // Carbohydrate flow from carbohydrate buffer to different fruit development stages
-algorithm
-  MC_Fruit :=zeros(n_dev, n_dev + 1);
-  for j in 1:n_dev loop
-    MC_Fruit[j,j+1] := r_dev*n_dev*C_Fruit[j];
-  end for;
 equation
-  MC_FruitHar = MC_Fruit[n_dev,n_dev+1];
+  MC_Fruit[1] = 0;
+  for j in 1:n_dev loop
+    MC_Fruit[j+1] = r_dev*n_dev*C_Fruit[j];
+  end for;
+  MC_FruitHar = MC_Fruit[n_dev+1];
   // Carbohydrate flow from the carbohydrate buffer into the remaining fruit development stages
   MC_BufFruit_j[1]=MC_BufFruit_1;
   for j in 2:n_dev loop

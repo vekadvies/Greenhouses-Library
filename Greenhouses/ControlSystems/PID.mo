@@ -15,7 +15,7 @@ model PID "ISA PID controller with anti-windup"
   parameter Real CSstart=0.5 "Start value of CS (scaled)";
   parameter Boolean steadyStateInit=false;
   Real P "Proportional action / Kp";
-  Real I(start=CSstart/Kp) "Integral action / Kp";
+  Real I(start=CSstart/Kp, fixed=not steadyStateInit and Ti > 0) "Integral action / Kp";
   Real D "Derivative action / Kp";
   Real Dx(start=c*PVstart - PVstart) "State of approximated derivator";
   Real PVs "Process variable scaled in per unit";
@@ -27,7 +27,7 @@ model PID "ISA PID controller with anti-windup"
   Modelica.Blocks.Interfaces.RealInput PV "Process variable signal"
     annotation (Placement(transformation(extent={{-112,-52},{-88,-28}},
           rotation=0)));
-  Modelica.Blocks.Interfaces.RealOutput CS "Control signal" annotation (
+  Modelica.Blocks.Interfaces.RealOutput CS(start=CSmin + CSstart*(CSmax - CSmin)) "Control signal" annotation (
       Placement(transformation(extent={{94,-12},{118,12}}, rotation=0)));
   Modelica.Blocks.Interfaces.RealInput SP "Set point signal" annotation (
       Placement(transformation(extent={{-112,28},{-88,52}}, rotation=0)));

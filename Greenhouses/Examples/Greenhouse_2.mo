@@ -20,19 +20,19 @@ model Greenhouse_2
     rho=2600,
     c_p=840,
     A=surface.k,
-    steadystate=true,
+    steadystate=false,
     h_cov=1e-3,
     phi=0.43633231299858)
     annotation (Placement(transformation(extent={{22,112},{50,140}})));
   Components.Greenhouse.Air air(
     A=surface.k,
-    steadystate=true,
+    steadystate=false,
     steadystateVP=true,
     h_Air=h_Air.y)
     annotation (Placement(transformation(extent={{66,-58},{94,-30}})));
   Components.Greenhouse.Canopy canopy(
     A=surface.k,
-    steadystate=true,
+    steadystate=false,
     LAI=TYM.LAI)
     annotation (Placement(transformation(extent={{-78,-76},{-48,-48}})));
   Flows.HeatTransfer.Radiation_T4 Q_rad_CanCov(
@@ -48,7 +48,7 @@ model Greenhouse_2
     c_p=2e6,
     A=surface.k,
     V=0.01*surface.k,
-    steadystate=true)
+    steadystate=false)
     annotation (Placement(transformation(extent={{-182,-168},{-156,-142}})));
 
   Flows.HeatTransfer.Radiation_T4 Q_rad_FlrCan(
@@ -156,7 +156,7 @@ model Greenhouse_2
     annotation (Placement(transformation(extent={{-40,124},{-20,144}})));
 
   Components.Greenhouse.Air_Top air_Top(
-    steadystate=true,
+    steadystate=false,
     steadystateVP=true,
     h_Top=0.4,
     A=surface.k)
