@@ -990,7 +990,8 @@ Vapour transfer"),
           fillPattern=FillPattern.Solid)}),
                                  Icon(coordinateSystem(preserveAspectRatio=false,
           extent={{-100,-100},{100,100}})),
-    experiment(StopTime=3600),
+    experiment(StartTime=0, StopTime=29808000, Interval=3600, Tolerance=1e-6),
+    __OpenModelica_simulationFlags(s="cvode", stepSize="3600"),
     Documentation(info="<html>
 <p><b></font><font style=\"font-size: 12pt; \">Simulation of greenhouse climate</b></p>
 <p></font><font style=\"font-size: 10pt; \">This example intends to illustrate the simulation of a greenhouse climate. The greenhouse is built by interconnecting all of the energy and mass <a href=\"modelica://Greenhouses.Flows\">Flows</a> presents in a greenhouse to their related <a href=\"modelica://Greenhouses.Components.Greenhouse\">Components</a>. As it can be distinguished, the greenhouse modeled in this example consists of one level of heating circuit, roof windows (but not side vents), natural ventilation (no forced ventilation) and a movable thermal screen. It should be noted that, when the screen is drawn, the air of the greenhouse is divided in two zones, i.e. below and above the screen. These zones are modeled separately (models air and air_Top) and their climate is assumed to be homogeneous. The models parameters have been set to typical values for Venlo-type greenhouse construction design dedicated to tomato crop cultivation. The greenhouse floor area and the mean greenhouse height are set in two individual block sources.</p>
@@ -1008,5 +1009,6 @@ Vapour transfer"),
 <li><big><i>vents</i>: A PI controller adjusts the opening of the windows according to the strategy presented in <a href=\"modelica://Greenhouses.ControlSystems.Climate.Uvents_RH_T_Mdot\">Uvents_RH_T_Mdot</a>. The opening depends mainly on the indoor air relative humidity and temperature.</li>
 <li><big><i>OnOff</i>: controls the ON/OFF operation of the supplementary lighting according to the strategy presented in Control Systems. The control output, previously computed in a Python script, is input as a .txt file by means of the TMY_and_control CombiTimeTable.</li>
 </ul>
+<p><b>OpenModelica 1.27.2 / CVODE note:</b> the model annotation selects the CVODE solver with a 3600 s step. OpenModelica 1.27.2 hard-codes <code>CVodeSetMaxNumSteps(&hellip;, 1000)</code> in <code>cvode_solver_initial</code> (SimulationRuntime/c/simulation/solver/cvode_solver.c, compiled into lib/omc/libSimulationRuntimeC.so). A full-year run can hit this limit and terminate with <code>##CVODE## -1 error ... mxstep steps taken before reaching tout</code>. Raise the limit (for example to 1,000,000) by patching or recompiling the OpenModelica runtime library; OpenModelica 1.27.2 has no simulation flag for this setting.</p>
 </html>"));
 end Greenhouse_2;

@@ -27,6 +27,7 @@ Licensed by Thermodynamics Laboratory (University of Liege) under the Modelica L
 Copyright &copy; 2017-2018, Thermodynamics Laboratory (University of Liege).
 </p>
 
+<p><b>OpenModelica 1.27.2 / CVODE note:</b> full-year simulations with the CVODE solver can terminate with <code>##CVODE## -1 error ... mxstep steps taken before reaching tout</code> because OpenModelica 1.27.2 hard-codes <code>CVodeSetMaxNumSteps(&hellip;, 1000)</code> in <code>cvode_solver_initial</code> (SimulationRuntime/c/simulation/solver/cvode_solver.c, lib/omc/libSimulationRuntimeC.so). Raise this limit (e.g. to 1,000,000) by patching or recompiling the runtime; there is no simulation flag for it in 1.27.2.</p>
 <p>
 <i>This Modelica package is <u>free</u> software and the use is completely at <u>your own risk</u>; it can be redistributed and/or modified under the terms of the Modelica License 2. For license conditions (including the disclaimer of warranty) see <a href=\"modelica://Modelica.UsersGuide.ModelicaLicense2\">Modelica.UsersGuide.ModelicaLicense2</a> or visit <a href=\"http://www.modelica.org/licenses/ModelicaLicense2\"> http://www.modelica.org/licenses/ModelicaLicense2</a>.</i>
 </p>
