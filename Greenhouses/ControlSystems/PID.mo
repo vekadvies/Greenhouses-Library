@@ -53,7 +53,12 @@ equation
   CSbs = Kp*(P + I + D) "Control signal before saturation";
 //  CSs = smooth(0, if CSbs > 1 then 1 else if CSbs < 0 then 0 else CSbs)
 //    "Saturated control signal";
-  CSs = smooth(0, max(min(1,CSbs),0)) "Saturated control signal";
+  // smooth C1 saturation (boundary layer d=0.001) to avoid a derivative kink
+  CSs = smooth(1, if CSbs <= 0 then 0
+        elseif CSbs < 0.001 then CSbs*CSbs*(0.002 - CSbs)/1e-6
+        elseif CSbs <= 0.999 then CSbs
+        elseif CSbs < 1 then 1 - (1-CSbs)^2*(0.002 - (1-CSbs))/1e-6
+        else 1) "Saturated control signal";
   track = (CSs - CSbs)/(Kp*Ni);
 initial equation
   if steadyStateInit then
