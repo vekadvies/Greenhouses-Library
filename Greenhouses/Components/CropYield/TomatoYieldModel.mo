@@ -2,7 +2,7 @@
 model TomatoYieldModel
 
   //***************** Parameters *******************//
-  parameter Integer n_dev=50 "Number of fruit development stages";
+  parameter Integer n_dev=10 "Number of fruit development stages";
   parameter Real LAI_MAX=3.5 "Maximum leaf area index, m2 leaf/m2 greenhouse";
 
   //***************** Varying inputs *******************//
