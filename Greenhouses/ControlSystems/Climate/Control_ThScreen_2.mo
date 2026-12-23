@@ -6,10 +6,6 @@ model Control_ThScreen_2
     annotation (Dialog(group="Varying inputs"));
   Modelica.Units.SI.Temperature T_air=293.15 annotation (Dialog(group="Varying inputs"));
 
-  Integer op;
-  Real opening_CD;
-  Real opening_WD;
-  Real closing_CD;
   Modelica.StateGraph.InitialStep closed(nIn=1, nOut=2) annotation (Placement(
         transformation(
         extent={{-10,-10},{10,10}},
@@ -85,15 +81,8 @@ model Control_ThScreen_2
   Modelica.Blocks.Logical.GreaterEqualThreshold greaterEqual2(threshold=52*60)
     annotation (Placement(transformation(extent={{24,-72},{32,-64}}, rotation=
              0)));
-  ControlSystems.Climate.Utilities.SC_closing_value SC_OWD_value(warmDay=
-        true, opening=true)
-    annotation (Placement(transformation(extent={{-4,-14},{-16,-2}})));
-  ControlSystems.Climate.Utilities.SC_closing_value SC_OCD_value(opening=
-        true, warmDay=false)
-    annotation (Placement(transformation(extent={{-4,20},{-16,32}})));
-  ControlSystems.Climate.Utilities.SC_closing_value SC_CCD_value(warmDay=
-        false, opening=false)
-    annotation (Placement(transformation(extent={{-2,-68},{-14,-56}})));
+  ControlSystems.Climate.Utilities.ScreenActuator screen_actuator
+    annotation (Placement(transformation(extent={{70,-34},{90,-14}})));
   Modelica.Blocks.Interfaces.RealInput RH_air(quantity="Humidity")
                         annotation (Placement(transformation(
         origin={-110,90},
@@ -138,14 +127,12 @@ model Control_ThScreen_2
     annotation (Placement(transformation(extent={{-48,58},{-28,78}})));
 equation
   PID_crack_T.PV=T_air;
-//   opening_CD = if opening_ColdDay.active then SC_OCD_value.y else 0;
-//   opening_WD = if opening_WarmDay.active then SC_OWD_value.y else 0;
-//   closing_CD = if closing_ColdDay.active then SC_CCD_value.y else 0;
-  opening_CD = SC_OCD_value.y;
-  opening_WD = SC_OWD_value.y;
-  closing_CD = SC_CCD_value.y;
-  op = if open.active then 0 else 0;
-  y=opening_CD+opening_WD+closing_CD+op+(if closed.active then 1 else 0)*min(PID_crack.CS,PID_crack_T.CS);
+  screen_actuator.SC_cmd = if closed.active then min(PID_crack.CS, PID_crack_T.CS)
+    elseif closing_ColdDay.active then 1
+    else 0;
+  screen_actuator.t_open = if opening_WarmDay.active then 32*60 else 52*60;
+  screen_actuator.t_close = 52*60;
+  y = screen_actuator.SC;
 
   connect(opening_ColdDay.active, timer.u) annotation (Line(
       points={{7,31.5},{7,19.75},{9.2,19.75},{9.2,20}},
@@ -230,18 +217,6 @@ equation
   connect(T1.outPort, closed.inPort[1]) annotation (Line(
       points={{37.75,-51},{46,-51},{46,-78},{-86,-78},{-86,20},{-81,20}},
       color={0,0,0},
-      smooth=Smooth.None));
-  connect(closing_ColdDay.active, SC_CCD_value.u) annotation (Line(
-      points={{7,-56.5},{6.5,-56.5},{6.5,-62},{-0.8,-62}},
-      color={255,0,255},
-      smooth=Smooth.None));
-  connect(opening_ColdDay.active, SC_OCD_value.u) annotation (Line(
-      points={{7,31.5},{7,26.75},{-2.8,26.75},{-2.8,26}},
-      color={255,0,255},
-      smooth=Smooth.None));
-  connect(opening_WarmDay.active, SC_OWD_value.u) annotation (Line(
-      points={{7,-2.5},{7,-8.25},{-2.8,-8.25},{-2.8,-8}},
-      color={255,0,255},
       smooth=Smooth.None));
   connect(RH_air, PID_crack.PV) annotation (Line(
       points={{-110,90},{-60,90},{-60,83.6},{-10,83.6}},

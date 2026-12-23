@@ -5,11 +5,6 @@ model Control_ThScreen
   Modelica.Units.SI.HeatFlux R_Glob_can_min=32
     annotation (Dialog(group="Varying inputs"));
 
-  Integer op;
-  Integer cl;
-  Real opening_CD;
-  Real opening_WD;
-  Real closing_CD;
   Modelica.StateGraph.InitialStep closed(       nOut=3, nIn=3)
                                                         annotation (Placement(
         transformation(
@@ -90,20 +85,14 @@ model Control_ThScreen
         60)
     annotation (Placement(transformation(extent={{24,-92},{32,-84}}, rotation=
              0)));
-  Utilities.SC_closing_value SC_OWD_value(warmDay=true, opening=true)
-    annotation (Placement(transformation(extent={{12,-42},{0,-30}})));
-  Utilities.SC_closing_value SC_OCD_value(opening=true, warmDay=false)
-    annotation (Placement(transformation(extent={{12,-8},{0,4}})));
-  Utilities.SC_closing_value SC_CCD_value(warmDay=false, opening=false)
-    annotation (Placement(transformation(extent={{-2,-88},{-14,-76}})));
+  Utilities.ScreenActuator screen_actuator
+    annotation (Placement(transformation(extent={{70,-34},{90,-14}})));
   Modelica.StateGraph.Transition T5(condition=RH_air > 0.83)
     annotation (Placement(transformation(extent={{-47,60},{-38,50}},
                                                                    rotation=
            0)));
   Modelica.StateGraph.StepWithSignal crack(        nIn=1, nOut=4)
     annotation (Placement(transformation(extent={{-14,50},{-4,60}})));
-  Utilities.SC_crack SC_crack(SC_value=0.98)
-    annotation (Placement(transformation(extent={{-20,36},{-32,48}})));
   Modelica.Blocks.Interfaces.RealInput RH_air(quantity="Humidity")
                         annotation (Placement(transformation(
         origin={-110,90},
@@ -124,8 +113,6 @@ model Control_ThScreen
     waitTime=15*60)
     annotation (Placement(transformation(extent={{21,86},{30,76}}, rotation=
            0)));
-  Utilities.SC_crack SC_crack2(SC_value=0.96)
-    annotation (Placement(transformation(extent={{48,62},{36,74}})));
   Modelica.StateGraph.StepWithSignal crack2(       nIn=1, nOut=3)
     annotation (Placement(transformation(extent={{54,76},{64,86}})));
   Modelica.StateGraph.Transition T8b(
@@ -139,15 +126,14 @@ model Control_ThScreen
         T_out > (T_air_sp - 7)) annotation (Placement(transformation(extent={{66,
             56},{57,46}}, rotation=0)));
 equation
-//   opening_CD = if opening_ColdDay.active then SC_OCD_value.y else 0;
-//   opening_WD = if opening_WarmDay.active then SC_OWD_value.y else 0;
-//   closing_CD = if closing_ColdDay.active then SC_CCD_value.y else 0;
-  opening_CD = SC_OCD_value.y;
-  opening_WD = SC_OWD_value.y;
-  closing_CD = SC_CCD_value.y;
-  op = if open.active then 0 else 0;
-  cl = if closed.active then 1 else 0;
-  y=opening_CD+opening_WD+closing_CD+op+cl+SC_crack.y+SC_crack2.y;
+  screen_actuator.SC_cmd = if closed.active then 1
+    elseif crack.active then 0.98
+    elseif crack2.active then 0.96
+    elseif closing_ColdDay.active then 1
+    else 0;
+  screen_actuator.t_open = if opening_WarmDay.active then 32*60 else 52*60;
+  screen_actuator.t_close = 52*60;
+  y = screen_actuator.SC;
 
   connect(opening_ColdDay.active, timer.u) annotation (Line(
       points={{23,3.5},{23,-8.25},{25.2,-8.25},{25.2,-8}},
@@ -234,18 +220,6 @@ equation
           0.666667}},
       color={0,0,0},
       smooth=Smooth.None));
-  connect(closing_ColdDay.active, SC_CCD_value.u) annotation (Line(
-      points={{7,-76.5},{6.5,-76.5},{6.5,-82},{-0.8,-82}},
-      color={255,0,255},
-      smooth=Smooth.None));
-  connect(opening_ColdDay.active, SC_OCD_value.u) annotation (Line(
-      points={{23,3.5},{23,-1.25},{13.2,-1.25},{13.2,-2}},
-      color={255,0,255},
-      smooth=Smooth.None));
-  connect(opening_WarmDay.active, SC_OWD_value.u) annotation (Line(
-      points={{23,-30.5},{23,-36.25},{13.2,-36.25},{13.2,-36}},
-      color={255,0,255},
-      smooth=Smooth.None));
   connect(closed.outPort[3], T5.inPort) annotation (Line(
       points={{-59.5,-0.333333},{-60,-0.333333},{-60,55},{-44.3,55}},
       color={0,0,0},
@@ -253,10 +227,6 @@ equation
   connect(T5.outPort, crack.inPort[1]) annotation (Line(
       points={{-41.825,55},{-14.5,55}},
       color={0,0,0},
-      smooth=Smooth.None));
-  connect(crack.active, SC_crack.u) annotation (Line(
-      points={{-9,49.5},{-9.5,49.5},{-9.5,42},{-18.8,42}},
-      color={255,0,255},
       smooth=Smooth.None));
   connect(crack.outPort[1], T2b.inPort) annotation (Line(
       points={{-3.75,55.1875},{7.125,55.1875},{7.125,55},{23.7,55}},
@@ -287,10 +257,6 @@ equation
   connect(crack.outPort[4], T9.inPort) annotation (Line(
       points={{-3.75,54.8125},{9.125,54.8125},{9.125,81},{23.7,81}},
       color={0,0,0},
-      smooth=Smooth.None));
-  connect(crack2.active, SC_crack2.u) annotation (Line(
-      points={{59,75.5},{58.5,75.5},{58.5,68},{49.2,68}},
-      color={255,0,255},
       smooth=Smooth.None));
   connect(T9.outPort, crack2.inPort[1]) annotation (Line(
       points={{26.175,81},{53.5,81}},
