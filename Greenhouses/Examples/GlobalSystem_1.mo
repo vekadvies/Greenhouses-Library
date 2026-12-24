@@ -2,6 +2,8 @@ within Greenhouses.Examples;
 model GlobalSystem_1
   "Greenhouse connected to a CHP and thermal energy storage"
   extends Modelica.Icons.Example;
+  parameter Modelica.Units.SI.Time tau_pump_1ry=60
+    "Time constant for primary-loop pump flow smoothing";
   Real Mdot_2ry(start=0.528);
   Real E_gas_CHP(unit="kW.h");
   Real E_el_CHP(unit="kW.h");
@@ -26,7 +28,8 @@ model GlobalSystem_1
   Components.HVAC.CHP CHP(
     redeclare package Medium = Modelica.Media.Water.ConstantPropertyLiquidWater,
     Tmax=373.15,
-    Th_nom=773.15)
+    Th_nom=773.15,
+    Th_start=343.15)
     annotation (Placement(transformation(extent={{-20,-20},{10,10}})));
   Modelica.Fluid.Sensors.Temperature T_ex_CHP(redeclare package Medium =
         Modelica.Media.Water.ConstantPropertyLiquidWater)
@@ -45,8 +48,9 @@ model GlobalSystem_1
     steadystate_tank=false,
     redeclare package MainFluid =
         Modelica.Media.Water.ConstantPropertyLiquidWater,
+    N=8,
     N1=1,
-    N2=15,
+    N2=8,
     A_hx=3800,
     V_tank=385,
     Wdot_res=115500,
@@ -82,10 +86,10 @@ model GlobalSystem_1
     redeclare package Medium = Modelica.Media.Water.ConstantPropertyLiquidWater,
     DELTAp_max=1100)
     annotation (Placement(transformation(extent={{-88,-46},{-76,-34}})));
-  Components.Greenhouse.Unit.Greenhouse   G
+  Components.Greenhouse.Unit.Greenhouse G(air(T_start=294.15))
     annotation (Placement(transformation(extent={{46,26},{94,62}})));
   ControlSystems.HVAC.Control_1 controller(
-    T_high_tank=TES.flow1Dim.Cells[15].T,
+    T_high_tank=TES.flow1Dim.Cells[8].T,
     T_max=353.15,
     T_min=303.15,
     Mdot_max=86)
@@ -103,6 +107,14 @@ model GlobalSystem_1
     annotation (Placement(transformation(extent={{6,62},{-6,74}})));
   Modelica.Blocks.Sources.RealExpression set_Mdot_2ry(y=Mdot_2ry)
     annotation (Placement(transformation(extent={{-88,-18},{-74,-6}})));
+  Modelica.Blocks.Continuous.FirstOrder pump_1ry_lag(
+    T=tau_pump_1ry,
+    y_start=43.375,
+    initType=Modelica.Blocks.Types.Init.InitialOutput)
+    annotation (Placement(transformation(extent={{100,34},{114,48}})));
+initial equation
+  G.pipe_up.flow1DimInc.Cells[5].h = G.pipe_up.flow1DimInc.Cells[5].hstart;
+
 equation
   Mdot_2ry = if time<1e4 then 20 else (if controller.CHP then 15 else 1);
   der(E_gas_CHP*1e3*3600) = CHP.Qdot_gas;
@@ -149,8 +161,8 @@ equation
       points={{-12,34},{-12,29.15},{-19.45,29.15}},
       color={0,127,255},
       smooth=Smooth.None));
-  connect(CHP.OutFlow, TES.SecondaryFluid_ex) annotation (Line(
-      points={{-20,-2.6},{-36,-2.6},{-36,36},{-31,36},{-31,36.5}},
+  connect(CHP.OutFlow, TES.SecondaryFluid_su) annotation (Line(
+      points={{-20,-2.6},{-36,-2.6},{-36,46},{-31,46},{-31,46.1}},
       color={0,0,255},
       smooth=Smooth.None,
       thickness=0.5));
@@ -163,12 +175,12 @@ equation
       points={{-76.96,-24},{-68,-24},{-68,-39.7},{-58.32,-39.7}},
       color={0,0,255},
       smooth=Smooth.None));
-  connect(T_ex_TES.port, TES.SecondaryFluid_su) annotation (Line(
-      points={{-48,30},{-42,30},{-42,46.1},{-31,46.1}},
+  connect(T_ex_TES.port, TES.SecondaryFluid_ex) annotation (Line(
+      points={{-48,30},{-42,30},{-42,36},{-31,36},{-31,36.5}},
       color={0,127,255},
       smooth=Smooth.None));
-  connect(pdrop_2ry.InFlow, TES.SecondaryFluid_su) annotation (Line(
-      points={{-86.5,-40},{-92,-40},{-92,46},{-31,46},{-31,46.1}},
+  connect(pdrop_2ry.InFlow, TES.SecondaryFluid_ex) annotation (Line(
+      points={{-86.5,-40},{-92,-40},{-92,36},{-31,36},{-31,36.5}},
       color={0,0,255},
       smooth=Smooth.None,
       thickness=0.5));
@@ -206,8 +218,13 @@ equation
       color={0,0,255},
       smooth=Smooth.None,
       thickness=0.5));
-  connect(G.PID_Mdot_CS, pump_1ry.flow_in) annotation (Line(
-      points={{86.6,34.6},{96,34.6},{96,68},{22,68},{22,54.8},{28.08,54.8}},
+  connect(G.PID_Mdot_CS, pump_1ry_lag.u) annotation (Line(
+      points={{86.6,34.6},{98.6,34.6},{98.6,41},{100,41}},
+      color={0,0,127},
+      smooth=Smooth.None,
+      pattern=LinePattern.Dash));
+  connect(pump_1ry_lag.y, pump_1ry.flow_in) annotation (Line(
+      points={{114,41},{120,41},{120,68},{22,68},{22,54.8},{28.08,54.8}},
       color={0,0,127},
       smooth=Smooth.None,
       pattern=LinePattern.Dash));
@@ -216,8 +233,8 @@ equation
       color={0,0,127},
       smooth=Smooth.None,
       pattern=LinePattern.Dash));
-  connect(G.PID_Mdot_CS, controller.Mdot_1ry) annotation (Line(
-      points={{86.6,34.6},{96,34.6},{96,18},{-78,18},{-78,12},{-75,12}},
+  connect(pump_1ry_lag.y, controller.Mdot_1ry) annotation (Line(
+      points={{114,41},{114,18},{-78,18},{-78,12},{-75,12}},
       color={0,0,127},
       smooth=Smooth.None,
       pattern=LinePattern.Dash));
