@@ -118,7 +118,8 @@ model GlobalSystem_2
   Modelica.Fluid.Sensors.Temperature T_su_HP(redeclare package Medium =
         Modelica.Media.Water.ConstantPropertyLiquidWater)
     annotation (Placement(transformation(extent={{-36,-52},{-28,-46}})));
-  Modelica.Blocks.Sources.RealExpression T_out(y=BruTMY.y[2] + 273.15)
+  Components.Greenhouse.ClimateDataReader climateData
+    "Weather and climate set-point data converted to SI units"
     annotation (Placement(transformation(extent={{32,-32},{22,-22}})));
   Components.HVAC.HeatPump_ConsoClim HP(
     COP_n=3.5,
@@ -137,14 +138,6 @@ model GlobalSystem_2
     annotation (Placement(transformation(extent={{26,-44},{14,-32}})));
   Modelica.Blocks.Sources.RealExpression set_Mdot_air(y=Mdot_air)
     annotation (Placement(transformation(extent={{42,-40},{28,-28}})));
-  Modelica.Blocks.Sources.CombiTimeTable BruTMY(
-    tableOnFile=true,
-    tableName="tab",
-    columns=1:10,
-    fileName=Modelica.Utilities.Files.loadResource(
-        "modelica://Greenhouses/Resources/Data/10Dec-22Nov.txt"))
-    "TMY of Brussels for the period of 10Dec to 22Nov"
-    annotation (Placement(transformation(extent={{-76,80},{-62,94}})));
 equation
   Mdot_2ry = if time<1e4 then 10 else (if controller.CHP then 5 else 0);
   Mdot_air = if time<1e4 then 1 else (if controller.CHP then 1 else 0);
@@ -298,7 +291,7 @@ equation
       points={{14.6,-38},{6,-38},{6,-39},{-1,-39}},
       color={135,135,135},
       smooth=Smooth.None));
-  connect(T_out.y, sourceMdot.in_T) annotation (Line(
+  connect(climateData.T_out, sourceMdot.in_T) annotation (Line(
       points={{21.5,-27},{20.75,-27},{20.75,-34.4},{20.12,-34.4}},
       color={0,0,127},
       smooth=Smooth.None));

@@ -44,7 +44,7 @@ equation
   E_el_tot = G.E_el_tot;
 
   // Error temperature
-  DELTAT = abs(G.air.T - G.Tair_setpoint.y);
+  DELTAT = abs(G.air.T - G.climateData.T_air_setpoint);
   DELTAT = der(error);
   connect(G.PID_Mdot_CS, sourceMdot_1ry.in_Mdot) annotation (Line(
       points={{72,-25},{84,-25},{84,-68},{23.6,-68}},
@@ -163,14 +163,14 @@ Vapour transfer"),
 <li><big><i>Weather data</i>: The input weather data for the simulation period is extracted from a TMY for Brussels and can be found in <a href=\"modelica://Greenhouses/Resources/Data/10Dec-22Nov.txt\">&lsquo;Greenhouses/Resources/Data/10Dec-22Nov.txt&rsquo;</a>. The file contains data for the outside air temperature, air pressure, wind speed and global irradiation. The sky temperature, previously computed in a Python script, is also included in this file. </li>
 <li><big><i>Climate control set-points</i>: The temperature and CO2 set-points for the simulation period are calculated according to the strategy presented in the online documentation and can be found in <a href=\"modelica://Greenhouses/Resources/Data/SP_10Dec-22Nov.txt\">&lsquo;Greenhouses/Resources/Data/SP_10Dec-22Nov.txt&rsquo;</a>.</li>
 </ul>
-<p><big> These '.txt' files are accessed by means of <i>TMY_and_control</i> and <i>SP_new</i>, which are two CombiTimeTables models from the Modelica Standard Library.</p>
+<p><big> These '.txt' files are read by <i>ClimateDataReader</i>, which converts the raw file values to SI units.</p>
 <p><big>The goal of this example is to show the energy flows interacting in a greenhouse. Thus, no generation units are included. Instead, the heating pipes are connected to a water source and sink model. The model includes the following controls:</p>
 <ul>
 <li><big><i>PID_Mdot</i>: A PI controller adjusts the output mass flow rate of the water source connected to the heating pipes by comparing the air temperature set-point and present value.</li>
 <li><big><i>PID_CO2</i>: A PI controller adjusts the output of the CO2 external source by comparing the actual CO2 concentration of the air to its set-point.</li>
 <li><big><i>Ctrl_SC</i>: A state graph adjusts the screen closure (SC) according to the strategy presented in <a href=\"modelica://Greenhouses.ControlSystems.Climate.Control_ThScreen_2\">Control_ThScreen_2</a>. The real inputs must be connected to the air relative humidity, the outdoor temperature, the indoor air temperature set-point and the usable hours of the screen. The usable hours are 1h30 before dusk, 1h30 after dawn and during night.</li>
 <li><big><i>vents</i>: A PI controller adjusts the opening of the windows according to the strategy presented in <a href=\"modelica://Greenhouses.ControlSystems.Climate.Uvents_RH_T_Mdot\">Uvents_RH_T_Mdot</a>. The opening depends mainly on the indoor air relative humidity and temperature.</li>
-<li><big><i>OnOff</i>: controls the ON/OFF operation of the supplementary lighting according to the strategy presented in Control Systems. The control output, previously computed in a Python script, is input as a .txt file by means of the TMY_and_control CombiTimeTable.</li>
+<li><big><i>OnOff</i>: controls the ON/OFF operation of the supplementary lighting according to the strategy presented in Control Systems. The control output, previously computed in a Python script, is input as a .txt file and read by <i>ClimateDataReader</i>.</li>
 </ul>
 <p><b>OpenModelica 1.27.2 / CVODE note:</b> the model annotation selects the CVODE solver with a 3600 s step. OpenModelica 1.27.2 hard-codes <code>CVodeSetMaxNumSteps(&hellip;, 1000)</code> in <code>cvode_solver_initial</code> (SimulationRuntime/c/simulation/solver/cvode_solver.c, compiled into lib/omc/libSimulationRuntimeC.so). A full-year run can hit this limit and terminate with <code>##CVODE## -1 error ... mxstep steps taken before reaching tout</code>. Raise the limit (for example to 1,000,000) by patching or recompiling the OpenModelica runtime library; OpenModelica 1.27.2 has no simulation flag for this setting.</p>
 </html>"));

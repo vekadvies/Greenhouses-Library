@@ -97,11 +97,11 @@ model Greenhouse
     epsilon_b=1,
     A=surface.k)
     annotation (Placement(transformation(extent={{76,146},{96,166}})));
-  Modelica.Thermal.HeatTransfer.Celsius.PrescribedTemperature out
+  Modelica.Thermal.HeatTransfer.Sources.PrescribedTemperature out
     annotation (Placement(transformation(extent={{188,116},{176,128}})));
   Flows.HeatTransfer.OutsideAirConvection Q_cnv_CovOut(
     A=surface.k,
-    u=u_wind.y,
+    u=climateData.u_wind,
     phi=0.43633231299858) annotation (Placement(transformation(
         extent={{10,10},{-10,-10}},
         rotation=180,
@@ -343,13 +343,13 @@ model Greenhouse
     A=surface.k,
     thermalScreen=true,
     topAir=false,
-    u=u_wind.y,
+    u=climateData.u_wind,
     U_vents=U_vents.y,
     SC=SC_y) annotation (Placement(transformation(extent={{140,84},{160,104}})));
   Flows.HeatAndVapourTransfer.Ventilation Q_ven_TopOut(
     A=surface.k,
     thermalScreen=true,
-    u=u_wind.y,
+    u=climateData.u_wind,
     forcedVentilation=false,
     U_vents=U_vents.y,
     topAir=true,
@@ -382,25 +382,15 @@ model Greenhouse
     annotation (Placement(transformation(extent={{-54,-174},{-64,-164}})));
   Flows.Sensors.RHSensor RH_out_sensor
     annotation (Placement(transformation(extent={{206,96},{218,108}})));
-  Modelica.Blocks.Sources.RealExpression Tout(y=TMY_and_control.y[2])
-    annotation (Placement(transformation(extent={{222,112},{202,132}})));
-  Modelica.Blocks.Sources.RealExpression I_glob(y=TMY_and_control.y[5])
-    annotation (Placement(transformation(extent={{-238,134},{-218,154}})));
-  Modelica.Blocks.Sources.RealExpression u_wind(y=TMY_and_control.y[6])
-    annotation (Placement(transformation(extent={{222,128},{202,148}})));
+  ClimateDataReader climateData
+    "Weather and climate set-point data converted to SI units"
+    annotation (Placement(transformation(extent={{-152,152},{-132,172}})));
   Modelica.Blocks.Sources.RealExpression VPout(y=Functions.WaterVapourPressure(
-        TMY_and_control.y[2], TMY_and_control.y[3]))
+        climateData.T_out, climateData.RH_out))
     annotation (Placement(transformation(extent={{226,70},{202,90}})));
-  Modelica.Blocks.Sources.RealExpression OnOff(y=TMY_and_control.y[10])
-    annotation (Placement(transformation(extent={{-220,32},{-200,52}})));
 
-  Modelica.Thermal.HeatTransfer.Celsius.PrescribedTemperature sky
+  Modelica.Thermal.HeatTransfer.Sources.PrescribedTemperature sky
     annotation (Placement(transformation(extent={{188,150},{176,162}})));
-  Modelica.Blocks.Sources.RealExpression Tsky(y=TMY_and_control.y[7])
-    annotation (Placement(transformation(extent={{222,146},{202,166}})));
-  Modelica.Blocks.Sources.RealExpression Tair_setpoint(y=SP_new.y[2] +
-        273.15)
-    annotation (Placement(transformation(extent={{234,-50},{214,-30}})));
   Components.CropYield.TomatoYieldModel TYM(
     T_canK=canopy.T,
     LAI(start=1.06),
@@ -455,17 +445,6 @@ model Greenhouse
     annotation (Placement(transformation(extent={{-68,-102},{-60,-96}})));
   Flows.Sensors.RHSensor RH_air_sensor
     annotation (Placement(transformation(extent={{136,-32},{148,-20}})));
-  Modelica.Blocks.Sources.CombiTimeTable TMY_and_control(
-    tableOnFile=true,
-    tableName="tab",
-    columns=1:10,
-    fileName=Modelica.Utilities.Files.loadResource(
-        "modelica://Greenhouses/Resources/Data/10Dec-22Nov.txt"))
-                  "Set-points for the climate"
-    annotation (Placement(transformation(extent={{-152,152},{-132,172}})));
-
-  Modelica.Blocks.Sources.RealExpression CO2_SP_var(y=SP_new.y[3]*1.94)
-    annotation (Placement(transformation(extent={{234,2},{214,22}})));
   ControlSystems.Climate.Utilities.SC_usable_controller SC_usable(
     latitude=latitude,
     longitude=longitude,
@@ -473,33 +452,23 @@ model Greenhouse
     margin=screenUsableMargin,
     startDayOfYear=startDayOfYear)
     annotation (Placement(transformation(extent={{206,-62},{192,-48}})));
-  ControlSystems.Climate.Control_ThScreen SC(R_Glob_can=I_glob.y,
+  ControlSystems.Climate.Control_ThScreen SC(R_Glob_can=climateData.I_glob,
       R_Glob_can_min=35) if not useScreenControl2
     annotation (Placement(transformation(extent={{178,-48},{158,-28}})));
   ControlSystems.Climate.Control_ThScreen_2 SC2(
-    R_Glob_can=I_glob.y,
+    R_Glob_can=climateData.I_glob,
     R_Glob_can_min=35,
     T_air=air.T) if useScreenControl2
     annotation (Placement(transformation(extent={{178,-48},{152,-28}})));
-  Modelica.Blocks.Sources.RealExpression Tout_Kelvin(y=TMY_and_control.y[2] + 273.15)
-    annotation (Placement(transformation(extent={{234,-34},{214,-14}})));
   ControlSystems.Climate.Uvents_RH_T_Mdot U_vents(
     T_air=air.T,
-    T_air_sp=Tair_setpoint.y,
+    T_air_sp=climateData.T_air_setpoint,
     Mdot=PID_Mdot.CS,
     RH_air_input=air.RH)
     annotation (Placement(transformation(extent={{80,108},{96,124}})));
   Modelica.Blocks.Sources.RealExpression h_Air(y=3.8 + (1 - SC_y)*0.4)
     "Height of main zone"
     annotation (Placement(transformation(extent={{-220,76},{-200,96}})));
-  Modelica.Blocks.Sources.CombiTimeTable SP_new(
-    tableOnFile=true,
-    tableName="tab",
-    columns=1:3,
-    fileName=Modelica.Utilities.Files.loadResource(
-        "modelica://Greenhouses/Resources/Data/SP_10Dec-22Nov.txt"))
-    "Climate set points 10Dec-22Nov: daily setpoints based on maximizing photosynthesis rate, minimum night temperature of 16, 24h mean temperature of 20"
-    annotation (Placement(transformation(extent={{-118,152},{-98,172}})));
   Modelica.Fluid.Interfaces.FluidPort_a flangeA(redeclare package Medium =
         Modelica.Media.Water.ConstantPropertyLiquidWater) annotation (Placement(
         transformation(extent={{-36,-182},{-16,-162}}), iconTransformation(
@@ -896,12 +865,12 @@ equation
       color={191,0,0},
       smooth=Smooth.Bezier,
       pattern=LinePattern.Dash));
-  connect(Tout.y, out.T) annotation (Line(
+  connect(climateData.T_out, out.T) annotation (Line(
       points={{201,122},{201,122},{189.2,122}},
       color={0,0,127},
       smooth=Smooth.Bezier,
       pattern=LinePattern.Dash));
-  connect(I_glob.y, solar_model.I_glob) annotation (Line(
+  connect(climateData.I_glob, solar_model.I_glob) annotation (Line(
       points={{-217,144},{-210,144},{-210,141},{-202.2,141}},
       color={0,0,127},
       smooth=Smooth.Bezier,
@@ -912,7 +881,7 @@ equation
       color={0,0,127},
       smooth=Smooth.Bezier,
       pattern=LinePattern.Dash));
-  connect(OnOff.y, illu.switch) annotation (Line(
+  connect(climateData.ilu_switch, illu.switch) annotation (Line(
       points={{-199,42},{-192,42},{-192,40.4},{-174.2,40.4}},
       color={0,0,127},
       smooth=Smooth.None,
@@ -925,7 +894,7 @@ equation
       points={{96,140},{136,140},{136,122},{176,122}},
       color={255,128,0},
       smooth=Smooth.Bezier));
-  connect(Tsky.y, sky.T) annotation (Line(
+  connect(climateData.T_sky, sky.T) annotation (Line(
       points={{201,156},{189.2,156}},
       color={0,0,127},
       smooth=Smooth.Bezier,
@@ -939,7 +908,7 @@ equation
       color={0,0,127},
       smooth=Smooth.Bezier,
       pattern=LinePattern.Dash));
-  connect(Tair_setpoint.y, PID_Mdot.SP) annotation (Line(
+  connect(climateData.T_air_setpoint, PID_Mdot.SP) annotation (Line(
       points={{213,-40},{213,-94},{190,-94}},
       color={0,0,127},
       smooth=Smooth.Bezier,
@@ -1009,7 +978,7 @@ equation
       color={0,0,255},
       smooth=Smooth.Bezier,
       pattern=LinePattern.Dash));
-  connect(CO2_SP_var.y, PID_CO2.SP) annotation (Line(
+  connect(climateData.CO2_setpoint, PID_CO2.SP) annotation (Line(
       points={{213,12},{202,12},{202,6.6},{194,6.6}},
       color={0,0,127},
       smooth=Smooth.Bezier,
@@ -1020,12 +989,12 @@ equation
         color={0,0,127},
         smooth=Smooth.Bezier,
         pattern=LinePattern.Dash));
-    connect(Tair_setpoint.y, SC2.T_air_sp) annotation (Line(
+    connect(climateData.T_air_setpoint, SC2.T_air_sp) annotation (Line(
         points={{213,-40},{204,-40},{180,-40},{179,-40},{179,-41}},
         color={0,0,127},
         smooth=Smooth.Bezier,
         pattern=LinePattern.Dash));
-    connect(Tout_Kelvin.y, SC2.T_out) annotation (Line(
+    connect(climateData.T_out, SC2.T_out) annotation (Line(
         points={{213,-24},{213,-24},{200,-24},{200,-34.8},{190,-34.8},{179,-34.8}},
         color={0,0,127},
         smooth=Smooth.Bezier,
@@ -1041,12 +1010,12 @@ equation
         color={0,0,127},
         smooth=Smooth.Bezier,
         pattern=LinePattern.Dash));
-    connect(Tair_setpoint.y, SC.T_air_sp) annotation (Line(
+    connect(climateData.T_air_setpoint, SC.T_air_sp) annotation (Line(
         points={{213,-40},{204,-40},{180,-40},{179,-40},{179,-41}},
         color={0,0,127},
         smooth=Smooth.Bezier,
         pattern=LinePattern.Dash));
-    connect(Tout_Kelvin.y, SC.T_out) annotation (Line(
+    connect(climateData.T_out, SC.T_out) annotation (Line(
         points={{213,-24},{213,-24},{200,-24},{200,-34.8},{190,-34.8},{179,-34.8}},
         color={0,0,127},
         smooth=Smooth.Bezier,
